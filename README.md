@@ -27,27 +27,41 @@ Média
 Mozilla Firefox 161.0
 <hr>
 
-### Sistema não lida corretamente com exceção de erro "divisão por zero" e números negativos
+### Sistema não lida corretamente com exceção de erro "divisão por zero"
 ### Passos para reproduzir
 Abra o navegador de preferência e siga os seguintes passos:
 
-- Preencha os campos com qualquer dado que prefererir
-- No campo "Quanto você guarda por semana (R$)" preenche-o com um valor <=0
+- Preencha os campos com qualquer dado que preferir
+- No campo "Quanto você guarda por semana (R$)" preenche-o com 0
 - Clique no botão "calcular"
 
 ### Resultado Esperado/Obtido
-Espera-se que seja retornado uma mensagem de erro do tipo _"insira um valor diferente de 0"_, para quando o campo poupança for "0", ou _"insira um valor positivo diferente de "0""_ quando for negativo, porém é retornado uma mensagem comum, só que falha, do tipo:
-
-_"Guardando R$ 0,00 por semana, você atinge a meta "X" em Infinity semanas."_ -- Valor da poupança "0"
-
-_"Guardando R$ -1,00 por semana, você atinge a meta "X" em -10 semanas"_ -- Valor da poupança < 0 
+Espera-se que seja retornado uma mensagem de erro do tipo _"insira um valor diferente de 0"_ para quando o campo poupança for "0", porém é retornado uma mensagem comum, só que falha, do tipo:<br>
+_"Guardando R$ 0,00 por semana, você atinge a meta "X" em Infinity semanas."_
 
 **Resultado obtido**<br>
-
-_Poupança igual à 0_
 <img width="1309" height="551" alt="image" src="https://github.com/user-attachments/assets/879f7af0-ee66-4194-98bb-373e551409f1" />
 
-_Poupança menor que 0_
+### Gravidade
+Baixa
+
+### Navegador utilizado
+Mozilla Firefox 161.0
+<hr>
+
+### Sistema não lida corretamente com números negativos
+### Passos para reproduzir
+Abra o navegador de preferência e siga os seguintes passos:
+
+- Preencha os campos com qualquer dado que preferir
+- No campo "Quanto você guarda por semana (R$)" preenche-o com um valor negativo qualquer
+- Clique no botão "calcular"
+
+### Resultado Esperado/Obtido
+Espera-se que seja retornado uma mensagem de erro do tipo _"insira um valor positivo diferente de "0""_ quando for negativo, porém é retornado uma mensagem comum, só que falha, do tipo:<br>
+_"Guardando R$ -1,00 por semana, você atinge a meta "X" em -10 semanas"_
+
+**Resultado obtido**<br>
 <img width="1305" height="588" alt="image" src="https://github.com/user-attachments/assets/fc4511cf-ebc2-4609-87ee-200ef41db4a5" />
 
 
@@ -62,12 +76,12 @@ Mozilla Firefox 161.0
 ### Passos para reproduzir
 Abra o navegador de preferência e siga os seguintes passos:
 
-- Preencha os campos com qualquer dado que prefererir
+- Preencha os campos com qualquer dado que preferir
 - No campo "Quanto você guarda por semana (R$)" e/ou "Valor da meta (R$)", coloque valores decimais de mais de duas casas decimais
 - Clique no botão "calcular"
 
 ### Resultado Esperado/Obtido
-Espera-se que durante o próprio _input_ o sitema limite à duas casas decimais o valor de meta e poupança, porém é possível colocar quantas casas decimais o usuário desejar, o que torna o sistema falho por não seguir a formatação do sistema monetário convencional.
+Espera-se que durante o próprio _input_ o sitema limite à duas casas decimais o valor de meta e de poupança, porém é possível colocar quantas casas decimais o usuário desejar, o que torna o sistema falho por não seguir a formatação do sistema monetário convencional.
 
 **Resultado obtido**<br>
 <img width="1299" height="588" alt="image" src="https://github.com/user-attachments/assets/76b74947-c7d5-4ca0-b17c-c5ac6bad2c13" />
@@ -79,11 +93,11 @@ Média
 Mozilla Firefox 161.0
 <hr>
 
-### Calculo da poupança errado
+### Cálculo da poupança errado
 ### Passos para reproduzir
 Abra o navegador de preferência e siga os seguintes passos:
 
-- Preencha os campos com qualquer dado que prefererir
+- Preencha os campos com qualquer dado que preferir
 - No campo "Quanto você guarda por semana (R$)" insira um valor arbitrário, _n_
 - No campo "Valor da meta (R$)" insira o valor _n + 0.01_
 - Clique no botão "calcular"
@@ -94,15 +108,12 @@ Espera-se que a quantidade de semanas seja duas, dado que apenas uma semana não
 **Resultado obtido**<br>
 <img width="1305" height="588" alt="image" src="https://github.com/user-attachments/assets/1de73d90-f270-40c1-a50b-5f7fdbecb5c6" />
 
-
-
 ### Gravidade
 Alta
 
 ### Navegador utilizado
 Mozilla Firefox 161.0
 <hr>
-
 
 # Parte 3
 ## Declaração de uso de IA 
