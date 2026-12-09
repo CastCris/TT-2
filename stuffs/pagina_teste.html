@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulador de meta de poupança</title>
+<style>
+  body { margin: 0; font-family: Arial, Helvetica, sans-serif; background: #f0f4f8; color: #1f2933; }
+  header { background: #0f766e; color: #fff; padding: 16px 24px; }
+  header h1 { margin: 0; font-size: 22px; }
+  header p { margin: 4px 0 0; font-size: 14px; }
+  .container { width: 760px; margin: 24px auto; background: #fff; border-radius: 12px; padding: 24px; box-shadow: 0 2px 8px rgba(0,0,0,.08); }
+  .linha { display: flex; gap: 16px; }
+  .campo { flex: 1; margin-bottom: 16px; }
+  label { display: block; font-weight: bold; margin-bottom: 6px; font-size: 14px; }
+  input { width: 100%; box-sizing: border-box; padding: 10px; font-size: 16px; border: 2px solid #9aa5b1; border-radius: 8px; }
+  .botoes { display: flex; gap: 12px; margin-top: 8px; }
+  button { padding: 12px 22px; font-size: 16px; border-radius: 8px; border: 2px solid #0f766e; cursor: pointer; font-weight: bold; }
+  #calcular { background: #0f766e; color: #fff; }
+  #limpar { background: #fff; color: #0f766e; }
+  #resultado { margin-top: 20px; padding: 14px; border-radius: 8px; background: #ccfbf1; font-size: 17px; display: none; }
+  .dicas { margin-top: 20px; font-size: 15px; }
+  .dicas a { color: #0f5132; font-weight: bold; }
+  footer { text-align: center; font-size: 13px; color: #52606d; margin: 24px 0; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Simulador de meta de poupança</h1>
+  <p>Descubra em quantas semanas você chega à sua meta.</p>
+</header>
+
+<main class="container">
+  <div class="campo">
+    <label for="nome">Nome da meta</label>
+    <input id="nome" type="text" placeholder="Ex.: fone de ouvido">
+  </div>
+  <div class="linha">
+    <div class="campo">
+      <label for="valorMeta">Valor da meta (R$)</label>
+      <input id="valorMeta" type="number" step="0.01" placeholder="Ex.: 200">
+    </div>
+    <div class="campo">
+      <label for="valorSemanal">Quanto você guarda por semana (R$)</label>
+      <input id="valorSemanal" type="number" step="0.01" placeholder="Ex.: 30">
+    </div>
+  </div>
+  <div class="botoes">
+    <button id="calcular" type="button">Calcular</button>
+    <button id="limpar" type="button">Limpar</button>
+  </div>
+  <div id="resultado" role="status" aria-live="polite"></div>
+  <p class="dicas">Quer guardar mais rápido? <a href="dicas-de-economia.html">Ver dicas de economia</a></p>
+</main>
+
+<footer>Página de teste do processo seletivo EduMind$. Tema fictício.</footer>
+
+<script>
+  var resultado = document.getElementById('resultado');
+
+  document.getElementById('calcular').addEventListener('click', function () {
+    var nome = document.getElementById('nome').value.trim();
+    var alvo = nome ? 'a meta "' + nome + '"' : 'a sua meta';
+    var meta = parseFloat(document.getElementById('valorMeta').value);
+    var semanal = parseFloat(document.getElementById('valorSemanal').value);
+    if (isNaN(meta) || isNaN(semanal)) {
+      resultado.textContent = 'Preencha o valor da meta e quanto você guarda por semana.';
+      resultado.style.display = 'block';
+      return;
+    }
+    var semanas = Math.floor(meta / semanal);
+    resultado.textContent = 'Guardando R$ ' + semanal.toFixed(2).replace('.', ',') +
+      ' por semana, você atinge ' + alvo + ' em ' + semanas + ' semanas.';
+    resultado.style.display = 'block';
+  });
+
+  document.getElementById('limpar').addEventListener('click', function () {
+    document.getElementById('nome').value = '';
+    document.getElementById('valorMeta').value = '';
+    document.getElementById('valorSemanal').value = '';
+  });
+</script>
+</body>
+</html>
