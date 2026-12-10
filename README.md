@@ -3,6 +3,15 @@
 # Parte 1
 ## A) Instruções para a execução
 ## B) Decisões tomadas ao longo do desenvolvimento
+A primeira decisão tomada para o projeto foi a escolha do _nodeJS_ como principal ferramenta de desenvolvido, servindo como servidor base para a aplicação, e que cada questão do quiz e o próprio quiz deveriam ser tabelas em um banco de dados, afim de tornar o site o mais escalável possível desde o começo.
+
+Após isso, foi feita a escolha dos frameworks para o serviço poder lidar com os protocolos http(_express_) e mapeamento objeto-relacional(typeorm).
+
+A escolha do _express_ foi feita por esse framework possuir uma vasta gama de materiais de apoio e documentos para o desenvolvimento e suporte da comunidade _dev_.
+
+Já a escolha do _typeorm_ foi feita para tornar mais prático a manipulação de linhas do banco de dados, uma vez que cada linha torna-se uma instância de uma classe. O banco de dados utilizado foi o _sqlite3_ por ser de fácil configuração. Por conta do uso do _typeorm_, a linguagem _TyepScript_ passou a ser utilizada.
+
+
 ## C) Melhorias de acessibilidade
 
 # Parte 2
