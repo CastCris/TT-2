@@ -1,0 +1,526 @@
+<!-- Arquivo modificado pelo Claude -->
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0F766E">
+    <title>EduMind$ — Quiz</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700;800&display=swap">
+    <link rel="stylesheet" href="./style/index.css">
+</head>
+<body>
+    <header class="app-header">
+        <div class="app-header__inner">
+            <p class="brand">EduMind$</p>
+            <!-- Lição atual: troque --value (e aria-valuenow) para atualizar a barra -->
+            <p class="trail">Trilha Primeiros passos — Lição 3 de 8</p>
+            <div class="progress"
+                 style="--value: 3; --max: 8"
+                 role="progressbar"
+                 aria-label="Progresso na trilha"
+                 aria-valuemin="0"
+                 aria-valuemax="8"
+                 aria-valuenow="3"
+                 aria-valuetext="Lição 3 de 8">
+                <div class="progress__fill"></div>
+            </div>
+        </div>
+    </header>
+
+    <main id="main" class="app-main">
+        <noscript>Ative o JavaScript para fazer o quiz.</noscript>
+
+        <section id="welcome" class="welcome welcome_show">
+            <h1>Bem-vindo ao quiz EduMind$!</h1>
+            <p>Descubra quantos pontos você é capaz de fazer.</p>
+            <button type="button" class="btn btn--primary" onclick="initQuiz()">
+                Começar o quiz
+            </button>
+        </section>
+
+        <section id="question" class="question_hide"></section>
+    </main>
+
+    <script>
+        const scrn_welcome = document.querySelector("#welcome");
+        const scrn_question = document.querySelector("#question");
+
+        // Quantidade de perguntas do quiz (a API ainda não envia esse total).
+        // Se mudar o número de perguntas no banco, atualize aqui.
+        const TOTAL_QUESTIONS = 3;
+        const OPTION_KEYS = ["a", "b", "c"];
+
+        let message;
+        let quiz_title, quiz_context;
+        let question;
+        let opts = [];
+        let img_path;
+        let img_alt;
+        //
+        let hits = [];
+        let answered = 0;
+        let finished = 0;
+        let level;
+        let quiz;
+        //
+        let choice;        // alternativa que a pessoa marcou nesta sessão de tela
+        let busy = false;  // evita duplo clique enquanto espera o servidor
+
+        // ---------- Utilitários ----------
+        const esc = (value) =>
+            String(value ?? "").replace(/[&<>"']/g, (c) => ({
+                "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+            }[c]));
+
+        // O texto da lição vem com <br> entre parágrafos
+        const lessonParagraphs = (context) =>
+            String(context ?? "")
+                .split(/<br\s*\/?>/i)
+                .map((p) => p.replace(/\s+/g, " ").trim())
+                .filter(Boolean)
+                .map((p) => `<p>${esc(p)}</p>`)
+                .join("");
+
+        // "Acertou! O caderno..." -> destaque "Acertou!" e o resto normal
+        const splitLead = (text) => {
+            const m = String(text).match(/^(.+?[.!?])(?:\s+([\s\S]*))?$/);
+            return m ? { lead: m[1], rest: m[2] || "" } : { lead: "", rest: String(text) };
+        };
+
+        const showQuestionScreen = () => {
+            scrn_welcome.classList.replace("welcome_show", "welcome_hide");
+            scrn_question.classList.replace("question_hide", "question_show");
+        };
+
+        const watchBrokenImages = () => {
+            scrn_question.querySelectorAll(".illustration img").forEach((img) => {
+                const markBroken = () => img.closest(".illustration").classList.add("is-broken");
+                img.addEventListener("error", markBroken);
+                if (img.complete && img.naturalWidth === 0) {
+                    markBroken();
+                }
+            });
+        };
+
+        const isDesktopLayout = () => window.matchMedia("(min-width: 900px)").matches;
+
+        // scroll: "top" (início da página), "question" (leva a pergunta para o topo
+        // no celular) ou "nearest" (só rola se o elemento estiver fora da tela)
+        const focusAndScroll = (selector, scroll) => {
+            const el = scrn_question.querySelector(selector);
+            if (!el) {
+                return;
+            }
+            el.focus({ preventScroll: true });
+            if (scroll === "top") {
+                window.scrollTo(0, 0);
+            }
+            else if (scroll === "question") {
+                // No computador a pergunta já fica visível ao lado da lição
+                if (!isDesktopLayout()) {
+                    el.scrollIntoView({ block: "start" });
+                }
+            }
+            else if (scroll === "nearest") {
+                el.scrollIntoView({ block: "nearest" });
+            }
+        };
+
+        // ---------- Telas ----------
+        // answer: undefined (ainda não respondeu) ou { ok, message, choice }
+        const render_question = (title, context, question, opts, img_path, img_alt, answer) => {
+            const done = !!answer;
+            const current = level || 1;
+
+            const optionsHtml = opts.map((text, i) => {
+                const n = i + 1;
+                let cls = "option";
+                let mark = "";
+                let srText = "";
+
+                if (done) {
+                    if (answer.choice === n) {
+                        cls += answer.ok ? " is-correct" : " is-wrong";
+                        mark = answer.ok ? "✓" : "✗";
+                        srText = answer.ok ? " (resposta correta)" : " (resposta incorreta)";
+                    }
+                    else if (answer.choice !== undefined) {
+                        cls += " is-dimmed";
+                    }
+                }
+
+                return `
+                    <button type="button" class="${cls}" data-opt="${n}"${done ? " disabled" : ""}>
+                        <span class="option__key" aria-hidden="true">${OPTION_KEYS[i]})</span>
+                        <span class="option__text">${esc(text)}</span>
+                        ${mark ? `<span class="option__mark" aria-hidden="true">${mark}</span><span class="sr-only">${srText}</span>` : ""}
+                    </button>`;
+            }).join("");
+
+            let feedbackHtml = "";
+            let actionsHtml = "";
+            if (done) {
+                const text = answer.message || (answer.ok ? "Acertou!" : "Resposta incorreta.");
+                const { lead, rest } = splitLead(text);
+                feedbackHtml = `
+                    <div class="feedback ${answer.ok ? "feedback--ok" : "feedback--bad"}" id="feedback" role="status" tabindex="-1">
+                        ${lead ? `<strong>${esc(lead)}</strong> ` : ""}${esc(rest)}
+                    </div>`;
+
+                const nextLabel = current >= TOTAL_QUESTIONS ? "Ver resultado" : "Próxima pergunta";
+                actionsHtml = `
+                    <div class="actions">
+                        <button type="button" class="btn btn--primary" data-action="next">${nextLabel}</button>
+                    </div>`;
+            }
+
+            scrn_question.innerHTML = `
+                <div class="quiz">
+                    <div class="lesson">
+                        <h1 class="lesson__title">${esc(title)}</h1>
+                        <figure class="illustration">
+                            <img src="${esc(img_path)}" alt="${esc(img_alt)}" width="600" height="400">
+                            <figcaption class="illustration__fallback" aria-hidden="true">${esc(img_alt)}</figcaption>
+                        </figure>
+                        <div class="lesson__text">${lessonParagraphs(context)}</div>
+                    </div>
+
+                    <div class="quiz__side">
+                        <p class="q-count">Pergunta ${current} de ${TOTAL_QUESTIONS}</p>
+                        <h2 class="q-title" id="q-title" tabindex="-1">${esc(question)}</h2>
+                        <div class="options" role="group" aria-labelledby="q-title">
+                            ${optionsHtml}
+                        </div>
+                        ${feedbackHtml}
+                        ${actionsHtml}
+                    </div>
+                </div>
+            `;
+            watchBrokenImages();
+        };
+
+        const render_questionAnswered = (title, context, question, opts, img_path, img_alt, answerMessage) => {
+            // O resultado desta pergunta é o último item de "hits" (vem da sessão)
+            const ok = hits && hits.length ? !!hits[hits.length - 1] : false;
+            render_question(title, context, question, opts, img_path, img_alt, {
+                ok,
+                message: answerMessage,
+                choice,
+            });
+        };
+
+        const render_end = () => {
+            const total = hits.length;
+            const right = hits.filter((i) => i).length;
+
+            const rows = hits.map((hit, idx) => `
+                <li>
+                    Pergunta ${idx + 1}:
+                    <span class="${hit ? "is-hit" : "is-miss"}">${hit ? "✓ acertou" : "✗ errou"}</span>
+                </li>`).join("");
+
+            scrn_question.innerHTML = `
+                <div class="result">
+                    <div class="badge" role="img" aria-label="Ícone de conquista">
+                        <svg viewBox="0 0 64 64" fill="none" aria-hidden="true">
+                            <path d="M20 10h24v16a12 12 0 0 1-24 0V10z" fill="#FBBF24" stroke="#92400E" stroke-width="3" stroke-linejoin="round"/>
+                            <path d="M20 15h-8v3a8 8 0 0 0 8 8M44 15h8v3a8 8 0 0 1-8 8" stroke="#92400E" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+                            <path d="M32 38v8" stroke="#92400E" stroke-width="3" stroke-linecap="round"/>
+                            <rect x="22" y="46" width="20" height="6" rx="2" fill="#FBBF24" stroke="#92400E" stroke-width="3"/>
+                        </svg>
+                    </div>
+                    <h1 class="sr-only" id="result-title" tabindex="-1">Resultado do quiz</h1>
+                    <p class="result__score">${right} de ${total}</p>
+                    <p class="result__label">acertos no quiz</p>
+
+                    <ul class="result__list">${rows}</ul>
+
+                    <div class="actions actions--pair">
+                        <button type="button" class="btn btn--primary" data-action="continue">Continuar a trilha</button>
+                        <button type="button" class="btn btn--outline" data-action="reset">Refazer o quiz</button>
+                    </div>
+                </div>
+            `;
+        };
+
+        const render_err = (message) => {
+            showQuestionScreen();
+            scrn_question.innerHTML = `
+                <div class="notice" role="alert">
+                    <h1>Algo deu errado</h1>
+                    <p>${esc(message)}</p>
+                    <button type="button" class="btn btn--outline" data-action="reload">Recarregar a página</button>
+                </div>
+            `;
+        };
+
+        // ---------- Cliques (delegação de eventos) ----------
+        scrn_question.addEventListener("click", (event) => {
+            const target = event.target.closest("[data-opt], [data-action]");
+            if (!target || target.disabled) {
+                return;
+            }
+
+            if (target.dataset.opt) {
+                process_anwser(Number(target.dataset.opt));
+                return;
+            }
+
+            switch (target.dataset.action) {
+                case "next":
+                    loadNextQuestion();
+                    break;
+                case "reset":
+                    resetQuiz();
+                    break;
+                case "reload":
+                    window.location.reload();
+                    break;
+                case "continue":
+                    // TODO: levar para a próxima lição da trilha
+                    break;
+            }
+        });
+
+        // ---------- Funções do quiz ----------
+        async function initQuiz()
+        {
+            try {
+                const res = await fetch("/api/quiz/init/1", {
+                    method: "POST",
+                    body: null,
+                });
+                if(!res.ok){
+                    throw new Error(`Response status: ${res.status}`);
+                }
+                await updateVars();
+            }
+            catch(e){
+                message = e.message;
+                render_err(e.message);
+            }
+
+            choice = undefined;
+            await loadQuestion();
+            focusAndScroll("#q-title", "top");
+        }
+
+        async function resetQuiz()
+        {
+            try {
+                const res = await fetch("/api/quiz/reset/1", {
+                    method: "POST",
+                    body: null,
+                });
+                if(!res.ok){
+                    throw new Error(`Response status: ${res.status}`);
+                }
+
+                await updateVars();
+            }
+            catch(e){
+                message = e.message;
+                render_err(e.message);
+            }
+
+            choice = undefined;
+            await loadQuestion();
+            focusAndScroll("#q-title", "top");
+        }
+
+        async function loadQuestion()
+        {
+            try {
+                const res = await fetch("/api/quiz/question/get", {
+                    method: "POST",
+                    body: null,
+                });
+                const data = await res.json();
+                message = data.message;
+
+                if(!res.ok){
+                    throw new Error(message || `Response status: ${res.status}`);
+                }
+
+                quiz_title = data.title;
+                quiz_context = data.context;
+                question = data.question;
+                opts = data.opts;
+                img_path = data.img_path;
+                img_alt = data.img_alt;
+
+                showQuestionScreen();
+
+                if(answered){
+                    render_questionAnswered(
+                        quiz_title,
+                        quiz_context,
+                        question,
+                        opts,
+                        img_path,
+                        img_alt,
+                        message,
+                    );
+                }
+                else {
+                    render_question(
+                        quiz_title,
+                        quiz_context,
+                        question,
+                        opts,
+                        img_path,
+                        img_alt
+                    );
+                }
+            }
+            catch(e) {
+                message = e.message;
+                render_err(e.message);
+            }
+        }
+
+        async function loadNextQuestion()
+        {
+            if(!answered || busy){
+                return;
+            }
+            busy = true;
+
+            try {
+                const res = await fetch("/api/quiz/question/get/next", {
+                    method: "POST",
+                    body: null
+                });
+                const data = await res.json();
+                message = data.message;
+
+                if(!res.ok){
+                    throw new Error(message || `Response status: ${res.status}`);
+                }
+
+                finished = data.finished;
+                answered = 0;
+                choice = undefined;
+
+                // Atualiza level/hits antes de desenhar ("Pergunta X de Y" e resultado)
+                await updateVars();
+
+                if(finished){
+                    render_end();
+                    focusAndScroll("#result-title", "top");
+                }
+                else {
+                    quiz_title = data.title;
+                    quiz_context = data.context;
+                    question = data.question;
+                    opts = data.opts;
+                    img_path = data.img_path;
+                    img_alt = data.img_alt;
+
+                    render_question(
+                        quiz_title,
+                        quiz_context,
+                        question,
+                        opts,
+                        img_path,
+                        img_alt
+                    );
+                    focusAndScroll("#q-title", "question");
+                }
+            }
+            catch(e){
+                message = e.message;
+                render_err(e.message);
+            }
+            finally {
+                busy = false;
+            }
+        }
+
+        async function process_anwser(opt_id)
+        {
+            if(answered || busy){
+                return;
+            }
+            busy = true;
+
+            try {
+                const res = await fetch("/api/quiz/question/check", {
+                    method: "POST",
+                    body: JSON.stringify({
+                        opt_mark: opt_id,
+                    }),
+                    headers: {
+                        "Content-Type": "application/json",
+                    },
+                });
+                const data = await res.json();
+                message = data.message;
+
+                if(!res.ok){
+                    throw new Error(message || `Response status: ${res.status}`);
+                }
+
+                choice = opt_id;
+                await updateVars();
+                if(answered){
+                    render_questionAnswered(
+                        quiz_title,
+                        quiz_context,
+                        question,
+                        opts,
+                        img_path,
+                        img_alt,
+                        message
+                    );
+                    focusAndScroll("#feedback", "nearest");
+                }
+            }
+            catch(e) {
+                render_err(e.message);
+            }
+            finally {
+                busy = false;
+            }
+        }
+
+        async function updateVars()
+        {
+            try {
+                const res = await fetch("/api/quiz/user/infos/get", {
+                    method: "POST",
+                    body: null
+                });
+                const data = await res.json();
+
+                if(!res.ok){
+                    throw new Error(data.message || `Response status: ${res.status}`);
+                }
+
+                quiz = data.quiz;
+                level = data.level;
+                hits = data.hits || [];
+                answered = data.answered;
+            }
+            catch(e){
+                message = e.message;
+                render_err(message);
+            }
+        }
+
+        async function initClient()
+        {
+            await updateVars();
+            if(level >= 1){
+                await loadQuestion();
+            }
+        }
+
+        initClient();
+    </script>
+</body>
+</html>

@@ -5,7 +5,9 @@ WORKDIR /TT-2
 
 RUN apt-get update && apt install -y    \
     build-essential                     \
-    curl
+    curl                                \
+    sqlite3                             \
+    python3
 
 # Install nvm(from https://github.com/nvm-sh/nvm)
 # Use bash for the shell
@@ -19,9 +21,9 @@ RUN echo '. "${BASH_ENV}"' >> ~/.bashrc
 # Download and install nvm
 RUN curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.41.0/install.sh | PROFILE="${BASH_ENV}" bash
 RUN echo node > .nvmrc
-RUN nvm install
-
-# Install Angular(from https://angular.dev/installation)
-RUN npm install -g @angular/cli
+RUN nvm install --lts
 
 COPY ./TT-2 .
+
+# Install dependencies
+RUN npm install

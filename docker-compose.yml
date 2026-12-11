@@ -5,7 +5,9 @@ services:
 
     volumes:
       - ./TT-2:/TT-2
-    # environment:
+
+    ports:
+      - "3000:3000"
 
     stdin_open: true
     tty: true
