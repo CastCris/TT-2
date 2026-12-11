@@ -6,7 +6,8 @@ WORKDIR /TT-2
 RUN apt-get update && apt install -y    \
     build-essential                     \
     curl                                \
-    sqlite3
+    sqlite3                             \
+    python3
 
 # Install nvm(from https://github.com/nvm-sh/nvm)
 # Use bash for the shell
