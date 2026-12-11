@@ -8,7 +8,7 @@
    "description": "",
    "main": "index.js",
    "scripts": {
-      "start": "ts-node src/index.ts",
+      "start": "ts-node --files src/index.ts",
       "devstart": "node --watch src/server.js",
       "typeorm": "typeorm-ts-node-commonjs"
    },
@@ -18,10 +18,12 @@
    "dependencies": {
       "@types/cookie": "^0.6.0",
       "@types/cookie-parser": "^1.4.10",
+      "@types/express-session": "^1.19.0",
       "better-sqlite3": "^13.2.0",
       "cookie-parser": "^1.4.7",
       "debug": "^4.4.3",
       "express": "^5.3.0",
+      "express-session": "^1.19.0",
       "http-errors": "^2.0.1",
       "morgan": "^1.12.1",
       "path": "^0.12.7",

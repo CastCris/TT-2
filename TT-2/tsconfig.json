@@ -10,5 +10,9 @@
       "emitDecoratorMetadata": true,
       "experimentalDecorators": true,
       "sourceMap": true
-   }
+   },
+  "ts-node": {
+      "files": true
+  },
+  "include": ["src/types/"]
 }

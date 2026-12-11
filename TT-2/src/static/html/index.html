@@ -36,6 +36,8 @@
         let total = 0;
         let answered = 0;
         let finished = 0;
+        let level;
+        let quiz;
         //
         const render_question = (title, context, question, opts) => {
             scrn_question.innerHTML = 
@@ -51,13 +53,13 @@
                     ${question}
                 </h2>
                 <button onclick='process_anwser(1)'>
-                    ${opts[0]}
+                    A) ${opts[0]}
                 </button>
                 <button onclick='process_anwser(2)'>
-                    ${opts[1]}
+                    B) ${opts[1]}
                 </button>
                 <button onclick='process_anwser(3)'>
-                    ${opts[2]}
+                    C) ${opts[2]}
                 </button>
             `;
         };
@@ -75,13 +77,13 @@
                     ${question}
                 </h2>
                 <button onclick='process_anwser(1)'>
-                    ${opts[0]}
+                    A) ${opts[0]}
                 </button>
                 <button onclick='process_anwser(2)'>
-                    ${opts[1]}
+                    B) ${opts[1]}
                 </button>
                 <button onclick='process_anwser(3)'>
-                    ${opts[2]}
+                    C) ${opts[2]}
                 </button>
 
                 <h3>${answer}</h3>
@@ -157,6 +159,7 @@
                 if(!res.ok){
                     throw new Error(`Response status: ${res.status}`);
                 }
+                await updateVars();
             }
             catch(e){
                 message = e.message;
@@ -177,7 +180,7 @@
                     throw new Error(`Response status: ${res.status}`);
                 }
 
-                reset_vars();
+                await updateVars();
             }
             catch(e){
                 message = e.message;
@@ -214,12 +217,23 @@
                 scrn_question.classList.replace("question_hide", "question_show");
 
                 //
-                render_question(
-                    quiz_title,
-                    quiz_context,
-                    question,
-                    opts
-                );
+                if(answered){
+                    render_questionAnswered(
+                        quiz_title,
+                        quiz_context,
+                        question,
+                        opts,
+                        message
+                    );
+                }
+                else {
+                    render_question(
+                        quiz_title,
+                        quiz_context,
+                        question,
+                        opts
+                    );
+                }
             }
             catch(e) {
                 message = e.message;
@@ -272,6 +286,7 @@
                         opts
                     );
                 }
+                await updateVars();
             }
             catch(e){
                 message = e.message;
@@ -307,22 +322,58 @@
                     throw new Error(message);
                 }
 
-                hits.push(status);
-                ++total;
-                
-                render_questionAnswered(
-                    quiz_title,
-                    quiz_context,
-                    question,
-                    opts,
-                    message
-                )
-                answered = 1;
+                await updateVars();
+                if(answered){
+                    render_questionAnswered(
+                        quiz_title,
+                        quiz_context,
+                        question,
+                        opts,
+                        message
+                    );
+                }
             }
             catch(e) {
                 render_err(e.message);
             }
         }
+
+        async function updateVars()
+        {
+            try {
+                const res = await fetch("/api/quiz/user/infos/get", {
+                    method: "POST",
+                    body: null
+                })
+                .then(async response => {
+                    const data = await response.json();
+                    quiz = data.quiz;
+                    level = data.level;
+                    hits = data.hits;
+                    answered = data.answered;
+                    console.log(data);
+                    return response;
+                });
+
+                if(!res.ok){
+                    throw new Error(res.message);
+                }
+            }
+            catch(e){
+                message = e.message;
+                render_err(message);
+            }
+        }
+
+        async function initClient()
+        {
+            await updateVars();
+            if(level >= 1){
+                await loadQuestion();
+            }
+        }
+
+        initClient();
     </script>
 </body>
 </html>

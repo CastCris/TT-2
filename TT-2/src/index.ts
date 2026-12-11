@@ -4,14 +4,16 @@ import { Database } from "./config/database"
 import * as express from "express"
 import * as path from "path"
 import * as cookieParser from "cookie-parser"
+import * as session from "express-session"
 //
 import { Question, Quiz } from "./entities/entities"
 
-const cookieOptions = {
+const cookieOptionsInsecure = {
     path: "/",
-    httpOnly: true,
+    httpOnly: false,
     maxAge: 60 * 60 * 24 * 1000,
 }
+const isProd = true
 
 AppDataSource.initialize().then(async () => {
     await Database.init()
@@ -20,10 +22,27 @@ AppDataSource.initialize().then(async () => {
     const app  : express.Application  = express();
     const port : number = 3000;
 
+    // Just for production
+    if(isProd){
+        app.set("trust proxy", 1);
+    }
 
     app.use(express.json())
     app.use(cookieParser())
     app.use(express.static(path.join(__dirname, "./static")));
+    app.use(
+        session({
+            name: "sid",
+            secret: "change-after-procution-to-a-evn-var",
+            resave: false,
+            saveUninitialized: false,
+            cookie: {
+                path: "/",
+                httpOnly: true,
+                maxAge: 60 * 60 * 24 * 1000,
+            },
+        })
+    )
 
     //
     app.get("/", (req, res) => {
@@ -33,8 +52,8 @@ AppDataSource.initialize().then(async () => {
     // API(quiz)
     app.post("/api/quiz/init/:id", async (req, res) => {
         const { id } = req.params
-        const quiz : number | undefined = req.cookies.quiz ?? undefined
-        const level : number | undefined = req.cookies.level ?? undefined
+        const quiz : number | undefined = req.session.quiz
+        const level : number | undefined = req.session.level
 
         if(id == undefined){
             return res.status(200).json({
@@ -52,18 +71,26 @@ AppDataSource.initialize().then(async () => {
         }
 
         if(quiz == undefined){
-            res.cookie("quiz", id, cookieOptions)
+            req.session.regenerate((err) => {
+                if(err){
+                    return res.status(500).json({
+                        message: "Failed to create session"
+                    });
+                }
 
-            res.cookie("level", 1, cookieOptions)
+                req.session.quiz = parseInt(id);
+                req.session.level = 1;
+                req.session.hits = [];
+                req.session.answered = false;
+                return res.status(200).json({})
+            });
         }
-
-        return res.status(200).json({})
     })
 
     app.post("/api/quiz/reset/:id", async (req, res) => {
         const { id } = req.params
-        const quiz : number | undefined = req.cookies.quiz ?? undefined
-        const level : number | undefined = req.cookies.level ?? undefined
+        const quiz : number | undefined = req.session.quiz
+        const level : number | undefined = req.session.level
 
         if(id == undefined){
             return res.status(200).json({
@@ -80,14 +107,24 @@ AppDataSource.initialize().then(async () => {
             })
         }
 
-        res.cookie("quiz", id, cookieOptions)
-        res.cookie("level", 1, cookieOptions)
-        return res.status(200).json({})
+        req.session.regenerate((err) => {
+            if(err){
+                return res.status(500).json({
+                    message: "Failed to create session"
+                });
+            }
+
+            req.session.quiz = parseInt(id);
+            req.session.level = 1;
+            req.session.hits = [];
+            req.session.answered = false;
+            return res.status(200).json({})
+        });
     });
 
     app.post("/api/quiz/question/get", async (req, res) => {
-        const quiz : number = req.cookies.quiz
-        const level : number | undefined = req.cookies.level
+        const quiz : number = req.session.quiz
+        const level : number | undefined = req.session.level
         if(!quiz || !level){
             return res.status(400).json({
                 message: "Você deve iniciar o quiz antes de pedir as questões"
@@ -121,11 +158,17 @@ AppDataSource.initialize().then(async () => {
     })
 
     app.post("/api/quiz/question/get/next", async (req, res) => {
-        const quiz : number = parseInt(req.cookies.quiz)
-        const level : number | undefined = parseInt(req.cookies.level)
+        const quiz : number = req.session.quiz
+        const level : number | undefined = req.session.level
         if(!quiz || !level){
             return res.status(400).json({
                 message: "Você deve iniciar o quiz antes de pedir as questões"
+            })
+        }
+
+        if(!req.session.answered){
+            return res.status(400).json({
+                message: "Você deve responder à questão primeiro"
             })
         }
 
@@ -142,7 +185,6 @@ AppDataSource.initialize().then(async () => {
             })
         }
 
-        console.log(res.cookie);
         const orm_questionNext = await Database.repoQuestion.findOneBy({
             id: level + 1,
             quiz_id: quiz,
@@ -154,7 +196,8 @@ AppDataSource.initialize().then(async () => {
             });
         }
 
-        res.cookie("level", level + 1, cookieOptions);
+        req.session.level = level + 1;
+        req.session.answered = false;
         return res.status(200).json({
             title: orm_quiz.title,
             context: orm_quiz.content,
@@ -170,8 +213,8 @@ AppDataSource.initialize().then(async () => {
 
     app.post("/api/quiz/question/check", async (req, res) => {
         const { opt_mark } = req.body
-        const quiz : number = req.cookies.quiz
-        const level : number | undefined = req.cookies.level
+        const quiz : number = req.session.quiz
+        const level : number | undefined = req.session.level
         if(!quiz || !level || opt_mark < 1 || opt_mark > 3){
             return res.status(400).json({
                 message: "Você deve escolher uma respota/questão válida"
@@ -183,10 +226,22 @@ AppDataSource.initialize().then(async () => {
                 quiz_id: quiz
         });
         const status = orm_question.opt_correct == opt_mark
+
+        req.session.hits.push(status);
+        req.session.answered = true;
         return res.status(200).json({
             status: status,
             message: status? orm_question.hint: orm_question.error,
         });
+    });
+
+    app.post("/api/quiz/user/infos/get", async (req, res) => {
+        return res.status(200).json({
+            quiz:     req.session.quiz,
+            level:    req.session.level,
+            hits:     req.session.hits,
+            answered: req.session.answered,
+        })
     });
 
     // Listen port
