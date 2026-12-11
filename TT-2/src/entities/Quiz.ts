@@ -1,8 +1,14 @@
-import { Entity, PrimaryGenerateColumn, Column } from "typeorm"
+import { Entity, PrimaryGeneratedColumn, Column } from "typeorm"
 
 @Entity()
 export class Quiz
 {
     @PrimaryGeneratedColumn()
     id: number
+
+    @Column()
+    title: string
+
+    @Column()
+    content: string
 }

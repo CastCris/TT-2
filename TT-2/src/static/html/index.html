@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+
+    <link rel="stylesheet" href="./style/index.css">
+</head>
+<body>
+    <main id="main">
+        <div id="welcome" class="welcome_show">
+            <h1>
+                Bem-vindo ao quiz EduMind$!
+            </h1>
+            <button onclick="initQuiz()">
+                Clique aqui para começar e descubra quantos pontos você é capaz de fazer!
+            </button>
+        </div>
+
+        <div id="question" class="question_hide">
+        </div>
+    </main>
+
+    <script>
+        let scrn_welcome = document.querySelector("#welcome");
+        let scrn_question = document.querySelector("#question");
+        //
+        let message;
+        let quiz_title, quiz_context;
+        let question;
+        let opts = [];
+        let status;
+        //
+        let hits = [];
+        let total = 0;
+        let answered = 0;
+        let finished = 0;
+        //
+        const render_question = (title, context, question, opts) => {
+            scrn_question.innerHTML = 
+                `
+                <h1>
+                    ${title}
+                </h1>
+                <p>
+                    ${context}
+                </p>
+
+                <h2>
+                    ${question}
+                </h2>
+                <button onclick='process_anwser(1)'>
+                    ${opts[0]}
+                </button>
+                <button onclick='process_anwser(2)'>
+                    ${opts[1]}
+                </button>
+                <button onclick='process_anwser(3)'>
+                    ${opts[2]}
+                </button>
+            `;
+        };
+        const render_questionAnswered = (title, context, question, opts, answer) => {
+            scrn_question.innerHTML = 
+                `
+                <h1>
+                    ${title}
+                </h1>
+                <p>
+                    ${context}
+                </p>
+
+                <h2>
+                    ${question}
+                </h2>
+                <button onclick='process_anwser(1)'>
+                    ${opts[0]}
+                </button>
+                <button onclick='process_anwser(2)'>
+                    ${opts[1]}
+                </button>
+                <button onclick='process_anwser(3)'>
+                    ${opts[2]}
+                </button>
+
+                <h3>${answer}</h3>
+
+                <button onclick='loadNextQuestion()'>
+                    Próxima pergunta
+                </button>
+            `;
+        };
+        const render_end = () => {
+            let str = "";
+            let j = 0;
+
+            str += `
+                <p>
+                    ${hits.filter(i => i).length} de ${hits.length}
+                </p>
+                <p>
+                    Acertos no quiz
+                </p>
+            `
+            for(const i of hits){
+                j++;
+                str += `
+                    <p>
+                        Pergunta ${j}: ${(i)? '✓ acertou': '✘ errou'}
+                    </p>
+                    `
+            }
+
+            str += `
+                <button>
+                    Continuar a trilha
+                </button>
+                <button onclick="resetQuiz()">
+                    Refazer o quiz
+                </button>
+                `
+            scrn_question.innerHTML = str;
+        }
+
+        const render_err = (message) => {
+            scrn_question.innerHTML = 
+            `
+                <h1>
+                    ${message}
+                </h1>
+            `
+        };
+
+        const reset_vars = () => {
+            message = 0;
+            quiz_title = 0;
+            quiz_context = 0;
+            question = 0;
+            opts = [];
+            status = 0;
+            
+            hits = [];
+            total = 0;
+            answered = 0;
+            finished = 0;
+        }
+
+        // Functions
+        async function initQuiz()
+        {
+            try {
+                const res = await fetch("/api/quiz/init/1", {
+                    method: "POST",
+                    body: null,
+                });
+                if(!res.ok){
+                    throw new Error(`Response status: ${res.status}`);
+                }
+            }
+            catch(e){
+                message = e.message;
+                render_err(e.message);
+            }
+
+            await loadQuestion();
+        }
+
+        async function resetQuiz()
+        {
+            try {
+                const res = await fetch("/api/quiz/reset/1", {
+                    method: "POST",
+                    body: null,
+                });
+                if(!res.ok){
+                    throw new Error(`Response status: ${res.status}`);
+                }
+
+                reset_vars();
+            }
+            catch(e){
+                message = e.message;
+                render_err(e.message);
+            }
+
+            await loadQuestion();
+        }
+
+        async function loadQuestion()
+        {
+            try { 
+                const res = await fetch("/api/quiz/question/get", {
+                    method: "POST",
+                    body: null,
+                })
+                .then( async response => {
+                    const data = await response.json();
+                    message = data.message;
+
+                    quiz_title = data.title;
+                    quiz_context = data.context;
+
+                    question = data.question;
+                    opts = data.opts
+
+                    return response;
+                });
+
+                if(!res.ok){
+                    throw new Error(`Response status: ${res.status}`);
+                }
+                scrn_welcome.classList.replace("welcome_show", "welcome_hide");
+                scrn_question.classList.replace("question_hide", "question_show");
+
+                //
+                render_question(
+                    quiz_title,
+                    quiz_context,
+                    question,
+                    opts
+                );
+            }
+            catch(e) {
+                message = e.message;
+                render_err(e.message);
+            }
+        }
+
+        async function loadNextQuestion()
+        {
+            if(!answered){
+                return;
+            }
+
+            try {
+                const res = await fetch("/api/quiz/question/get/next", {
+                    method: "POST",
+                    body: null
+                })
+                .then(async response => {
+                    const data = await response.json();
+                    console.log(data);
+                    message = data.message;
+
+                    try {
+                        quiz_title = data.title;
+                        quiz_context = data.context;
+
+                        question = data.question;
+                        opts = data.opts
+                    }
+                    catch(e){
+                    }
+                    finished = data.finished;
+                    return response;
+                });
+
+                if(!res.ok){
+                    throw new Error(message);
+                }
+                answered = 0;
+
+                if(finished){
+                    render_end();
+                }
+                else {
+                    render_question(
+                        quiz_title,
+                        quiz_context,
+                        question,
+                        opts
+                    );
+                }
+            }
+            catch(e){
+                message = e.message;
+                render_err(e.message);
+            }
+        }
+
+        async function process_anwser(opt_id)
+        {
+            if(answered){
+                return;
+            }
+
+            try {
+                const res = await fetch("/api/quiz/question/check", {
+                    method: "POST",
+                    body: JSON.stringify({
+                        opt_mark: opt_id,
+                    }),
+                    headers: {
+                        "Content-Type": "application/json",
+                    },
+                })
+                .then(async response => {
+                    const data = await response.json();
+                    status  = data.status;
+                    message = data.message;
+
+                    return response;
+                });
+
+                if(!res.ok){
+                    throw new Error(message);
+                }
+
+                hits.push(status);
+                ++total;
+                
+                render_questionAnswered(
+                    quiz_title,
+                    quiz_context,
+                    question,
+                    opts,
+                    message
+                )
+                answered = 1;
+            }
+            catch(e) {
+                render_err(e.message);
+            }
+        }
+    </script>
+</body>
+</html>

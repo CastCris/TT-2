@@ -1,4 +1,4 @@
-import { Entity, PrimaryGenerateColumn, Column } from "typeorm"
+import { Entity, PrimaryGeneratedColumn, Column } from "typeorm"
 
 @Entity()
 export class Question
@@ -12,12 +12,21 @@ export class Question
     @Column()
     opt_1: string
 
-    @Column 
+    @Column()
     opt_2: string
 
-    @Column
+    @Column()
     opt_3: string
 
-    @Column
+    @Column()
+    hint: string
+
+    @Column()
+    error: string
+
+    @Column()
     opt_correct: number
+
+    @Column()
+    quiz_id: number
 }

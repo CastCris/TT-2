@@ -1,0 +1,15 @@
+.welcome_show {
+    display: block;
+}
+
+.welcome_hide {
+    display: none;
+}
+
+
+.question_show {
+}
+
+.question_hide {
+    display: none;
+}
