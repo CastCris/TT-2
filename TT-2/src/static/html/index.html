@@ -31,6 +31,8 @@
         let question;
         let opts = [];
         let status;
+        let img_path;
+        let img_alt;
         //
         let hits = [];
         let total = 0;
@@ -39,15 +41,18 @@
         let level;
         let quiz;
         //
-        const render_question = (title, context, question, opts) => {
+        const render_question = (title, context, question, opts, img_path, img_alt) => {
             scrn_question.innerHTML = 
                 `
-                <h1>
-                    ${title}
-                </h1>
-                <p>
-                    ${context}
-                </p>
+                <div>
+                    <h1>
+                        ${title}
+                    </h1>
+                    <img src="${img_path}" alt="${img_alt}" width = 500px>
+                    <p>
+                        ${context}
+                    </p>
+                </div>
 
                 <h2>
                     ${question}
@@ -63,19 +68,24 @@
                 </button>
             `;
         };
-        const render_questionAnswered = (title, context, question, opts, answer) => {
+        const render_questionAnswered = (title, context, question, opts, img_path, img_alt, answer) => {
             scrn_question.innerHTML = 
                 `
-                <h1>
-                    ${title}
-                </h1>
-                <p>
-                    ${context}
-                </p>
+                <div>
+                    <h1>
+                        ${title}
+                    </h1>
+                    <img src="${img_path}" alt="${img_alt}" width = 500px>
+                    <p>
+                        ${context}
+                    </p>
+                </div>
 
+                <div>
                 <h2>
                     ${question}
                 </h2>
+
                 <button onclick='process_anwser(1)'>
                     A) ${opts[0]}
                 </button>
@@ -133,20 +143,6 @@
                 </h1>
             `
         };
-
-        const reset_vars = () => {
-            message = 0;
-            quiz_title = 0;
-            quiz_context = 0;
-            question = 0;
-            opts = [];
-            status = 0;
-            
-            hits = [];
-            total = 0;
-            answered = 0;
-            finished = 0;
-        }
 
         // Functions
         async function initQuiz()
@@ -207,6 +203,9 @@
                     question = data.question;
                     opts = data.opts
 
+                    img_path = data.img_path;
+                    img_alt = data.img_alt;
+
                     return response;
                 });
 
@@ -223,7 +222,9 @@
                         quiz_context,
                         question,
                         opts,
-                        message
+                        img_path,
+                        img_alt,
+                        message,
                     );
                 }
                 else {
@@ -231,7 +232,9 @@
                         quiz_title,
                         quiz_context,
                         question,
-                        opts
+                        opts,
+                        img_path,
+                        img_alt
                     );
                 }
             }
@@ -263,6 +266,9 @@
 
                         question = data.question;
                         opts = data.opts
+
+                        img_path = data.img_path;
+                        img_alt = data.img_alt;
                     }
                     catch(e){
                     }
@@ -283,7 +289,9 @@
                         quiz_title,
                         quiz_context,
                         question,
-                        opts
+                        opts,
+                        img_path,
+                        img_alt
                     );
                 }
                 await updateVars();
@@ -329,6 +337,8 @@
                         quiz_context,
                         question,
                         opts,
+                        img_path,
+                        img_alt,
                         message
                     );
                 }

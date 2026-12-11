@@ -19,6 +19,8 @@ export class Database {
             A mesma coisa pode ser necessidade para uma pessoa e desejo para outra. Um celular simples pode ser necessário para estudar; trocar de celular só porque saiu um modelo novo é um desejo.<br>\
             Antes de comprar, faça duas perguntas: \"Eu preciso disso agora?\" e \"O que acontece se eu esperar?\". Esperar 48 horas antes de uma compra por impulso ajuda a decidir melhor e a guardar dinheiro para o que importa. \
             "
+        quiz.img_path = "./imgs/img_quiz1.png";
+        quiz.img_alt  = "Decisões monetárias";
         await AppDataSource.manager.save(quiz)
     
         console.log("Inserting questions...")

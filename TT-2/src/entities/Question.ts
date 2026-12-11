@@ -19,13 +19,13 @@ export class Question
     opt_3: string
 
     @Column()
+    opt_correct: number
+
+    @Column()
     hint: string
 
     @Column()
     error: string
-
-    @Column()
-    opt_correct: number
 
     @Column()
     quiz_id: number

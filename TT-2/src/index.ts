@@ -153,7 +153,9 @@ AppDataSource.initialize().then(async () => {
                 orm_question.opt_1,
                 orm_question.opt_2,
                 orm_question.opt_3
-            ]
+            ],
+            img_path: orm_quiz.img_path,
+            img_alt: orm_quiz.img_alt,
         });
     })
 
@@ -207,6 +209,8 @@ AppDataSource.initialize().then(async () => {
                 orm_questionNext.opt_2,
                 orm_questionNext.opt_3
             ],
+            img_path: orm_quiz.img_path,
+            img_alt: orm_quiz.img_alt,
             finished: 0
         });
     });

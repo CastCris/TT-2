@@ -11,4 +11,10 @@ export class Quiz
 
     @Column()
     content: string
+
+    @Column()
+    img_path: string
+
+    @Column()
+    img_alt: string
 }
