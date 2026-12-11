@@ -9,7 +9,7 @@
    "main": "index.js",
    "scripts": {
       "start": "ts-node --files src/index.ts",
-      "devstart": "node --watch src/server.js",
+      "devstart": "node --watch -r ts-node/register src/index.ts",
       "typeorm": "typeorm-ts-node-commonjs"
    },
    "keywords": [],
