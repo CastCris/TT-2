@@ -1,29 +1,41 @@
-FROM ubuntu:latest
+FROM ubuntu:24.04
 LABEL author=CastCris
+
+ENV DEBIAN_FRONTEND=noninteractive
+ENV NVM_DIR=/usr/local/nvm
+ENV NODE_VERSION=22
 
 WORKDIR /TT-2
 
-RUN apt-get update && apt install -y    \
-    build-essential                     \
-    curl                                \
-    sqlite3                             \
-    python3
+ENV NVM_SYMLINK_CURRENT=true
 
-# Install nvm(from https://github.com/nvm-sh/nvm)
-# Use bash for the shell
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential \
+    ca-certificates \
+    curl \
+    python3 \
+    sqlite3 \
+    && rm -rf /var/lib/apt/lists/*
+
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 
-# Create a script file sourced by both interactive and non-interactive bash shells
-ENV BASH_ENV="${HOME:-/root}/.bash_env"
-RUN touch "${BASH_ENV}"
-RUN echo '. "${BASH_ENV}"' >> ~/.bashrc
+# Install nvm and Node.js
+RUN mkdir -p "${NVM_DIR}" \
+    && curl -fsSL https://raw.githubusercontent.com/nvm-sh/nvm/v0.41.0/install.sh | bash \
+    && source "${NVM_DIR}/nvm.sh" \
+    && nvm install "${NODE_VERSION}" \
+    && nvm alias default "${NODE_VERSION}" \
+    && nvm use default
 
-# Download and install nvm
-RUN curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.41.0/install.sh | PROFILE="${BASH_ENV}" bash
-RUN echo node > .nvmrc
-RUN nvm install --lts
+# Expose node/npm/npx to all subsequent RUN commands and CMD
+ENV PATH="${NVM_DIR}/current/bin:${PATH}"
 
+# Copy dependency manifests first for better layer caching
+COPY ./TT-2/package*.json ./
+RUN npm ci
+
+# Copy the rest of the application
 COPY ./TT-2 .
 
-# Install dependencies
-RUN npm install
+EXPOSE 3000
+CMD ["npm", "start"]
