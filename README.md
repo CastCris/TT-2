@@ -215,6 +215,7 @@ Mozilla Firefox 161.0
 Usei IA neste desafio? (X) Sim ( ) Não
 | Parte do desafio | Ferramenta de IA (nome e versão) | Para que usei | O que mudei ou conferi depois |
 |---|---|---|---|
+| Outra | Google Gemini 4 Hydrogen | Geração de um arquivo _Dockerfile_ compatível com o serviço baseado em nuvem _render_ afim de realizar o _deploy_ da aplicação | Conferi o resultado da build da nova imagem do projeto e verifiquei se o _deploy_ ocorreu de forma correta |  
 | Outra | Google Gemini 4 Hydrogen | Aprendizado geral dos frameworks usados(express, express-session, path). | Conferi a resposta com documentos oficiais ou respostas semelhantes no stackoverflow. |
 | Estrutura da tela, estilo e responsividade | Claude Sonnet 5.5 | Aplicação do estilo e requisitos de interface proposto pelo desafio técnico através dos arquivos index.html e index.css. | Conferi o resultado visual. |
 | Quiz | Claude Sonnet 5.5 | Revisão da lógica desenvolvida e, em casos como do banco de dados, melhorias de otimização do código. | Conferi se o código permanecia comportando-se da mesma forma que antes de ser modificado pelo Claude. |
